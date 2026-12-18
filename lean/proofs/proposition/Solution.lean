@@ -77,8 +77,8 @@ def dC (l : List ℕ) (f : Bool) (n d : ℕ) :=
   if d ≤ n then dM d (dV l f (n-d)) else (0,0)
 
 variable {a b c : ℕ}
-local notation "V" => dV [a,b,c]
-local notation "C" => dC [a,b,c]
+
+
 
 lemma dExpand (l : List ℕ) (f : Bool) (n : ℕ) (p : DPay) {d : ℕ} (hd : 0 < d)
     (hp : p.1 = 0 → p.2 = 0) :
@@ -90,13 +90,13 @@ lemma dExpand (l : List ℕ) (f : Bool) (n : ℕ) (p : DPay) {d : ℕ} (hd : 0 <
   cases f <;> simp at * <;> omega
 
 lemma dThree (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool) (n : ℕ) :
-    V f n = dP f (dP f (C f n a) (C f n b)) (C f n c) := by
+    dV [a,b,c] f n = dP f (dP f (dC [a,b,c] f n a) (dC [a,b,c] f n b)) (dC [a,b,c] f n c) := by
   have h : ∀ p : DPay, (p.1 = 0 → p.2 = 0) → ∀ d > 0,
       (dStep [a,b,c] f n p d).1 = 0 → (dStep [a,b,c] f n p d).2 = 0 := by
     intro p hp d hd
     unfold dStep
     split
-    · rcases (dCmp f p (dM d (V f (n-d)))).1 with e|e <;> rw [e]
+    · rcases (dCmp f p (dM d (dV [a,b,c] f (n-d)))).1 with e|e <;> rw [e]
       · exact hp
       simp [dM, Nat.ne_of_gt hd]
     exact hp
@@ -105,17 +105,17 @@ lemma dThree (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool) (n : ℕ) :
   simp only [List.foldl]
   rw [dExpand _ _ _ _ (show 0 < c by omega) (h _ (h _ (by simp) a ha) b hb),
     dExpand _ _ _ _ hb (h _ (by simp) a ha)]
-  have : dStep [a,b,c] f n (0,0) a = C f n a := by
+  have : dStep [a,b,c] f n (0,0) a = dC [a,b,c] f n a := by
     by_cases e : a ≤ n
-    · simp [dStep,dC,dP,dM,e,ha,show 0 < a + (V f (n-a)).2 by omega]
+    · simp [dStep,dC,dP,dM,e,ha,show 0 < a + (dV [a,b,c] f (n-a)).2 by omega]
     simp [dStep,dC,e]
   rw [this]
 
 lemma dSum (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool) (n : ℕ) :
-    (V f n).1 + (V f n).2 ≤ n := by
+    (dV [a,b,c] f n).1 + (dV [a,b,c] f n).2 ≤ n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    have small : ∀ d > 0, (C f n d).1 + (C f n d).2 ≤ n := by
+    have small : ∀ d > 0, (dC [a,b,c] f n d).1 + (dC [a,b,c] f n d).2 ≤ n := by
       intro d hd
       unfold dC
       split
@@ -124,54 +124,54 @@ lemma dSum (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool) (n : ℕ) :
         omega
       simp
     rw [dThree ha hab hbc]
-    rcases (dCmp f (dP f (C f n a) (C f n b)) (C f n c)).1 with e|e <;> rw [e]
-    · rcases (dCmp f (C f n a) (C f n b)).1 with j|j <;> rw [j]
+    rcases (dCmp f (dP f (dC [a,b,c] f n a) (dC [a,b,c] f n b)) (dC [a,b,c] f n c)).1 with e|e <;> rw [e]
+    · rcases (dCmp f (dC [a,b,c] f n a) (dC [a,b,c] f n b)).1 with j|j <;> rw [j]
       · exact small a ha
       exact small b (by omega)
     exact small c (by omega)
 
 lemma dLow (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool) (n : ℕ) (hn : n < b) :
-    (V f n).2 ≤ (V f n).1 ∧ n < 2*(V f n).1+a ∧
-    (V f n).1 ≤ (V f n).2+a ∧ n < (V f n).1+(V f n).2+a := by
+    (dV [a,b,c] f n).2 ≤ (dV [a,b,c] f n).1 ∧ n < 2*(dV [a,b,c] f n).1+a ∧
+    (dV [a,b,c] f n).1 ≤ (dV [a,b,c] f n).2+a ∧ n < (dV [a,b,c] f n).1+(dV [a,b,c] f n).2+a := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     rw [dThree ha hab hbc]
     by_cases h : a ≤ n
     · have := ih (n-a) (by omega) (by omega)
       simp only [dC,h,show ¬ b ≤ n by omega,show ¬ c ≤ n by omega,↓reduceIte,dP,dM,
-        show ¬ a+(V f (n-a)).2 < 0 by omega,show ¬ a+(V f (n-a)).2 = 0 by omega]
+        show ¬ a+(dV [a,b,c] f (n-a)).2 < 0 by omega,show ¬ a+(dV [a,b,c] f (n-a)).2 = 0 by omega]
       omega
     simp [dC,h,show ¬ b ≤ n by omega,show ¬ c ≤ n by omega,dP] <;> omega
 
 lemma dLarge (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool) (n : ℕ) (hn : b ≤ n) :
-    b ≤ (V f n).1 := by
-  have h := (dCmp f (C f n a) (C f n b)).2.2.1
-  have k := (dCmp f (dP f (C f n a) (C f n b)) (C f n c)).2.1
-  have e : b ≤ (C f n b).1 := by simp [dC,hn,dM]
+    b ≤ (dV [a,b,c] f n).1 := by
+  have h := (dCmp f (dC [a,b,c] f n a) (dC [a,b,c] f n b)).2.2.1
+  have k := (dCmp f (dP f (dC [a,b,c] f n a) (dC [a,b,c] f n b)) (dC [a,b,c] f n c)).2.1
+  have e : b ≤ (dC [a,b,c] f n b).1 := by simp [dC,hn,dM]
   rw [dThree ha hab hbc]
   unfold dR at h k
   omega
 
 lemma dMult (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool) (n : ℕ) (hn : n < b) :
-    a ∣ (V f n).1 ∧ a ∣ (V f n).2 := by
+    a ∣ (dV [a,b,c] f n).1 ∧ a ∣ (dV [a,b,c] f n).2 := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     rw [dThree ha hab hbc]
     by_cases h : a ≤ n
     · have e := ih (n-a) (by omega) (by omega)
       simp only [dC,h,show ¬ b ≤ n by omega,show ¬ c ≤ n by omega,↓reduceIte,dP,dM,
-        show ¬ a+(V f (n-a)).2 < 0 by omega,show ¬ a+(V f (n-a)).2 = 0 by omega]
+        show ¬ a+(dV [a,b,c] f (n-a)).2 < 0 by omega,show ¬ a+(dV [a,b,c] f (n-a)).2 = 0 by omega]
       exact ⟨dvd_add (dvd_refl _) e.2,e.1⟩
     simp [dC,h,show ¬ b ≤ n by omega,show ¬ c ≤ n by omega,dP]
 
 lemma dEdge (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool)
     (x k : ℕ) (hx : x < b) (hk : b ≤ k) (hm : x+k < c) :
-    (V f (x+k)).1 < k+(V f x).1 ∨
-      ((V f (x+k)).1 = k+(V f x).1 ∧ (V f (x+k)).2 = (V f x).2) := by
+    (dV [a,b,c] f (x+k)).1 < k+(dV [a,b,c] f x).1 ∨
+      ((dV [a,b,c] f (x+k)).1 = k+(dV [a,b,c] f x).1 ∧ (dV [a,b,c] f (x+k)).2 = (dV [a,b,c] f x).2) := by
   have u := dLow ha hab hbc f x hx
   have aux : ∀ d > 0, d ≤ b →
-      (C f (x+k) d).1 < k+(V f x).1 ∨
-      ((C f (x+k) d).1 = k+(V f x).1 ∧ (C f (x+k) d).2 = (V f x).2) := by
+      (dC [a,b,c] f (x+k) d).1 < k+(dV [a,b,c] f x).1 ∨
+      ((dC [a,b,c] f (x+k) d).1 = k+(dV [a,b,c] f x).1 ∧ (dC [a,b,c] f (x+k) d).2 = (dV [a,b,c] f x).2) := by
     intro d hd db
     rw [dC,ite_eq_left (by omega)]
     simp only [dM]
@@ -186,13 +186,13 @@ lemma dEdge (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool)
       omega
     have div := Nat.dvd_sub (dMult ha hab hbc f (x+k-d) (by omega)).2
       (dMult ha hab hbc f x hx).1
-    by_cases h : (V f x).1 < (V f (x+k-d)).2
+    by_cases h : (dV [a,b,c] f x).1 < (dV [a,b,c] f (x+k-d)).2
     · have := Nat.le_of_dvd (Nat.sub_pos_of_lt h) div
       omega
     omega
   rw [dThree ha hab hbc]
-  rcases (dCmp f (dP f (C f (x+k) a) (C f (x+k) b)) (C f (x+k) c)).1 with e|e <;> rw [e]
-  · rcases (dCmp f (C f (x+k) a) (C f (x+k) b)).1 with j|j <;> rw [j]
+  rcases (dCmp f (dP f (dC [a,b,c] f (x+k) a) (dC [a,b,c] f (x+k) b)) (dC [a,b,c] f (x+k) c)).1 with e|e <;> rw [e]
+  · rcases (dCmp f (dC [a,b,c] f (x+k) a) (dC [a,b,c] f (x+k) b)).1 with j|j <;> rw [j]
     · exact aux a ha (by omega)
     exact aux b (by omega) le_rfl
   rw [dC,ite_eq_right (by omega)]
@@ -201,15 +201,15 @@ lemma dEdge (ha : 0 < a) (hab : a < b) (hbc : b < c) (f : Bool)
   omega
 
 lemma dJump (ha : 0 < a) (hab : a < b) (hbc : b < c) (hd : 2*b ≤ c)
-    (f : Bool) (n : ℕ) : V f (n+c) = dM c (V f n) := by
+    (f : Bool) (n : ℕ) : dV [a,b,c] f (n+c) = dM c (dV [a,b,c] f n) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     have h := dThree ha hab hbc f n
-    have r : dR f (dP f (C f n a) (C f n b)) (V f n) := by
+    have r : dR f (dP f (dC [a,b,c] f n a) (dC [a,b,c] f n b)) (dV [a,b,c] f n) := by
       rw [h]
       exact (dCmp _ _ _).2.1
-    have aux : ∀ d > 0, d ≤ b → (d = a ∨ d = b) → dR f (C f n d) (V f n) →
-        dR f (C f (n+c) d) (dM c (V f n)) := by
+    have aux : ∀ d > 0, d ≤ b → (d = a ∨ d = b) → dR f (dC [a,b,c] f n d) (dV [a,b,c] f n) →
+        dR f (dC [a,b,c] f (n+c) d) (dM c (dV [a,b,c] f n)) := by
       intro d pos db mem best
       rw [dC,ite_eq_left (by omega)]
       by_cases e : d ≤ n
@@ -234,10 +234,10 @@ lemma dJump (ha : 0 < a) (hab : a < b) (hbc : b < c) (hd : 2*b ≤ c)
         rw [K]
         rw [dC,ite_eq_left e,K,J] at best
         have S := dThree ha hab hbc f (n-c)
-        have T : dR f (C f (n-c) d) (V f (n-c)) := by
-          have L := (dCmp f (dP f (C f (n-c) a) (C f (n-c) b)) (C f (n-c) c)).2.1
+        have T : dR f (dC [a,b,c] f (n-c) d) (dV [a,b,c] f (n-c)) := by
+          have L := (dCmp f (dP f (dC [a,b,c] f (n-c) a) (dC [a,b,c] f (n-c) b)) (dC [a,b,c] f (n-c) c)).2.1
           rw [← S] at L
-          have M : dR f (C f (n-c) d) (dP f (C f (n-c) a) (C f (n-c) b)) := by
+          have M : dR f (dC [a,b,c] f (n-c) d) (dP f (dC [a,b,c] f (n-c) a) (dC [a,b,c] f (n-c) b)) := by
             rcases mem with rfl|rfl
             · exact (dCmp _ _ _).2.1
             exact (dCmp _ _ _).2.2.1
@@ -254,11 +254,11 @@ lemma dJump (ha : 0 < a) (hab : a < b) (hbc : b < c) (hd : 2*b ≤ c)
       cases f <;> simp [dR] <;> omega
     have A := aux a ha (by omega) (Or.inl rfl) (tr _ _ _ (dCmp _ _ _).2.1 r)
     have B := aux b (by omega) le_rfl (Or.inr rfl) (tr _ _ _ (dCmp _ _ _).2.2.1 r)
-    rw [dThree ha hab hbc f (n+c),show C f (n+c) c = dM c (V f n) by simp [dC]]
+    rw [dThree ha hab hbc f (n+c),show dC [a,b,c] f (n+c) c = dM c (dV [a,b,c] f n) by simp [dC]]
     apply (dCmp _ _ _).2.2.2
-    rcases (dCmp f (C f (n+c) a) (C f (n+c) b)).1 with e|e <;> rw [e] <;> assumption
+    rcases (dCmp f (dC [a,b,c] f (n+c) a) (dC [a,b,c] f (n+c) b)).1 with e|e <;> rw [e] <;> assumption
 
-lemma dBase (f : Bool) (n : ℕ) (hn : n < c) : V f n = dV [a,b] f n := by
+lemma dBase (f : Bool) (n : ℕ) (hn : n < c) : dV [a,b,c] f n = dV [a,b] f n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     have eq : ∀ p d, dStep [a,b,c] f n p d = dStep [a,b] f n p d := by
